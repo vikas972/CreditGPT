@@ -1,0 +1,217 @@
+# Protocol Configuration for Agentic AI Project
+
+# MCP (Model Context Protocol) Configuration
+mcp_protocol:
+  enabled: true
+  version: "1.0.0"
+  timeout: 30.0
+  max_message_size: 1048576  # 1MB
+  retry_attempts: 3
+  
+  # MCP Server Configuration
+  server:
+    host: "localhost"
+    port: 8000
+    ssl_enabled: false
+    ssl_cert: null
+    ssl_key: null
+    
+  # MCP Client Configuration
+  client:
+    max_connections: 10
+    connection_timeout: 10.0
+    keepalive_interval: 60.0
+    
+  # MCP Tools Configuration
+  tools:
+    filesystem:
+      enabled: true
+      root_path: "./data"
+      allowed_extensions: [".txt", ".md", ".py", ".json", ".yaml", ".yml"]
+      
+    search:
+      enabled: true
+      max_results: 100
+      timeout: 10.0
+      
+    database:
+      enabled: false
+      connection_string: "${DATABASE_URL}"
+
+# A2A (Agent-to-Agent) Protocol Configuration
+a2a_protocol:
+  enabled: true
+  version: "1.0.0"
+  timeout: 60.0
+  max_message_size: 2097152  # 2MB
+  retry_attempts: 5
+  
+  # Message Routing
+  routing:
+    strategy: "direct"  # direct, broadcast, multicast
+    max_hop_count: 3
+    enable_acknowledgment: true
+    
+  # Agent Discovery
+  discovery:
+    enabled: true
+    method: "multicast"  # multicast, registry, manual
+    registry_url: "http://localhost:8080/registry"
+    heartbeat_interval: 30.0
+    
+  # Security
+  security:
+    authentication: false
+    encryption: false
+    allowed_agents: ["*"]  # Wildcard for all agents
+    
+  # Performance
+  performance:
+    async_messaging: true
+    message_buffering: true
+    buffer_size: 1000
+    compression: false
+
+# Custom Protocols Configuration
+custom_protocols:
+  hybrid_protocol:
+    enabled: false
+    description: "Hybrid protocol combining MCP and A2A features"
+    version: "1.0.0"
+    
+    # Hybrid Features
+    features:
+      mcp_integration: true
+      a2a_integration: true
+      custom_routing: true
+      load_balancing: true
+      
+    # Configuration
+    config:
+      timeout: 45.0
+      max_message_size: 1572864  # 1.5MB
+      retry_attempts: 4
+
+# Protocol Orchestration
+orchestration:
+  enabled: true
+  
+  # Protocol Selection
+  selection:
+    strategy: "priority"  # priority, round_robin, load_based
+    priorities:
+      mcp: 1
+      a2a: 2
+      custom: 3
+      
+  # Load Balancing
+  load_balancing:
+    enabled: true
+    algorithm: "least_connections"  # least_connections, round_robin, weighted
+    health_check_interval: 30.0
+    
+  # Failover
+  failover:
+    enabled: true
+    max_failures: 3
+    recovery_time: 300.0  # 5 minutes
+
+# Monitoring and Metrics
+monitoring:
+  enabled: true
+  
+  # Metrics Collection
+  metrics:
+    message_count: true
+    response_time: true
+    error_rate: true
+    throughput: true
+    connection_status: true
+    
+  # Alerting
+  alerting:
+    enabled: true
+    thresholds:
+      error_rate: 0.05  # 5%
+      response_time: 10.0  # 10 seconds
+      connection_failures: 3
+      
+  # Logging
+  logging:
+    level: "INFO"
+    protocol_events: true
+    message_content: false  # Set to true for debugging
+    performance_metrics: true
+
+# Security Configuration
+security:
+  # Authentication
+  authentication:
+    enabled: false
+    method: "api_key"  # api_key, oauth, jwt
+    api_key_header: "X-API-Key"
+    
+  # Encryption
+  encryption:
+    enabled: false
+    algorithm: "AES-256"
+    key_rotation: false
+    
+  # Rate Limiting
+  rate_limiting:
+    enabled: true
+    requests_per_minute: 100
+    burst_limit: 20
+    
+  # Access Control
+  access_control:
+    enabled: false
+    allowed_ips: ["127.0.0.1", "::1"]
+    allowed_domains: ["localhost"]
+
+# Performance Tuning
+performance:
+  # Connection Pooling
+  connection_pooling:
+    enabled: true
+    max_connections: 50
+    min_connections: 5
+    connection_timeout: 30.0
+    
+  # Message Processing
+  message_processing:
+    async_processing: true
+    worker_threads: 4
+    queue_size: 1000
+    
+  # Caching
+  caching:
+    enabled: true
+    cache_size: 1000
+    ttl: 3600  # 1 hour
+    
+  # Compression
+  compression:
+    enabled: false
+    algorithm: "gzip"
+    min_size: 1024  # 1KB
+
+# Development and Testing
+development:
+  # Debug Mode
+  debug:
+    enabled: false
+    verbose_logging: false
+    message_tracing: false
+    
+  # Testing
+  testing:
+    mock_protocols: true
+    test_timeout: 10.0
+    test_data_dir: "./tests/data"
+    
+  # Documentation
+  documentation:
+    auto_generate: true
+    include_examples: true
+    api_docs: true

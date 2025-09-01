@@ -1,0 +1,30 @@
+# Core dependencies
+langchain>=0.1.0
+langchain-openai>=0.0.5
+langchain-community>=0.0.10
+pydantic>=2.0.0
+typing-extensions>=4.0.0
+
+# Agent orchestration
+langgraph>=0.0.20
+crewai>=0.20.0
+
+# Vector and memory
+chromadb>=0.4.0
+faiss-cpu>=1.7.4
+sentence-transformers>=2.2.0
+
+# Communication protocols
+mcp>=0.1.0
+
+# Utilities
+python-dotenv>=1.0.0
+pyyaml>=6.0
+loguru>=0.7.0
+tenacity>=8.2.0
+
+# Development
+pytest>=7.0.0
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.0.0
