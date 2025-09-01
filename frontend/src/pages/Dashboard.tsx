@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -6,6 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { TrendingUp, TrendingDown, CreditCard, DollarSign, AlertTriangle, CheckCircle, Clock, Gift, ShoppingBag, Plane, Car, Coffee } from 'lucide-react';
+import { apiService, DashboardSummary, SpendingAnalysis } from '../services/api';
 
 interface SpendingData {
   category: string;
@@ -25,34 +26,36 @@ interface Transaction {
 
 const Dashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState('overview');
+  const [dashboardData, setDashboardData] = useState<DashboardSummary | null>(null);
+  const [spendingAnalysis, setSpendingAnalysis] = useState<SpendingAnalysis | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  // For demo purposes, using user ID 1 (Rahul Sharma)
+  const userId = 1;
 
-  const spendingData: SpendingData[] = [
-    { category: 'Shopping', amount: 45000, percentage: 35, color: '#3B82F6' },
-    { category: 'Dining', amount: 25000, percentage: 20, color: '#10B981' },
-    { category: 'Travel', amount: 30000, percentage: 23, color: '#F59E0B' },
-    { category: 'Fuel', amount: 15000, percentage: 12, color: '#EF4444' },
-    { category: 'Others', amount: 10000, percentage: 10, color: '#8B5CF6' },
-  ];
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true);
+        const [dashboard, analysis] = await Promise.all([
+          apiService.getDashboard(userId),
+          apiService.getSpendingAnalysis(userId)
+        ]);
+        
+        setDashboardData(dashboard);
+        setSpendingAnalysis(analysis);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch dashboard data');
+        console.error('Error fetching dashboard data:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const recentTransactions: Transaction[] = [
-    { id: '1', description: 'Amazon.in', amount: 2500, category: 'Shopping', date: '2024-01-15', card: 'HDFC Regalia' },
-    { id: '2', description: 'Starbucks', amount: 450, category: 'Dining', date: '2024-01-14', card: 'ICICI Amazon Pay' },
-    { id: '3', description: 'Indian Oil', amount: 2000, category: 'Fuel', date: '2024-01-13', card: 'SBI SimplyCLICK' },
-    { id: '4', description: 'BookMyShow', amount: 800, category: 'Entertainment', date: '2024-01-12', card: 'Axis Flipkart' },
-    { id: '5', description: 'Swiggy', amount: 650, category: 'Dining', date: '2024-01-11', card: 'HDFC Regalia' },
-  ];
-
-  const creditCards = [
-    { name: 'HDFC Regalia', limit: 500000, used: 125000, dueDate: '2024-01-25', rewards: 2500 },
-    { name: 'ICICI Amazon Pay', limit: 300000, used: 75000, dueDate: '2024-01-28', rewards: 1800 },
-    { name: 'SBI SimplyCLICK', limit: 200000, used: 45000, dueDate: '2024-01-30', rewards: 1200 },
-  ];
-
-  const alerts = [
-    { type: 'warning', message: 'HDFC Regalia bill due in 10 days', icon: AlertTriangle },
-    { type: 'success', message: 'Earned ₹500 cashback this month', icon: CheckCircle },
-    { type: 'info', message: 'New card offer available for you', icon: Gift },
-  ];
+    fetchDashboardData();
+  }, [userId]);
 
   const getCategoryIcon = (category: string) => {
     switch (category.toLowerCase()) {
@@ -72,6 +75,74 @@ const Dashboard: React.FC = () => {
       default: return 'text-gray-600 bg-gray-50';
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <AlertTriangle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <h2 className="text-xl font-bold mb-2">Error Loading Dashboard</h2>
+          <p className="text-muted-foreground mb-4">{error}</p>
+          <Button onClick={() => window.location.reload()}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!dashboardData || !spendingAnalysis) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-muted-foreground">No data available</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Transform spending analysis data for charts
+  const spendingData: SpendingData[] = spendingAnalysis.category_breakdown.map(cat => ({
+    category: cat.name,
+    amount: cat.amount,
+    percentage: cat.percentage,
+    color: cat.color
+  }));
+
+  // Transform recent transactions
+  const recentTransactions: Transaction[] = dashboardData.recent_transactions.map(t => ({
+    id: t.id.toString(),
+    description: t.description,
+    amount: t.amount,
+    category: t.category,
+    date: t.date,
+    card: t.card
+  }));
+
+  // Transform credit cards data
+  const creditCards = dashboardData.credit_cards.map(card => ({
+    name: card.name,
+    limit: card.credit_limit,
+    used: card.current_balance,
+    dueDate: card.due_date,
+    rewards: card.rewards
+  }));
+
+  // Transform alerts data
+  const alerts = dashboardData.alerts.map(alert => ({
+    type: alert.type,
+    message: alert.message,
+    icon: alert.type === 'warning' ? AlertTriangle : alert.type === 'success' ? CheckCircle : Gift
+  }));
 
   return (
     <div className="min-h-screen bg-background">
@@ -102,7 +173,7 @@ const Dashboard: React.FC = () => {
                 <CreditCard className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">₹10,00,000</div>
+                <div className="text-2xl font-bold">₹{dashboardData.summary.total_credit_limit.toLocaleString()}</div>
                 <p className="text-xs text-muted-foreground">
                   <span className="text-green-600">+12%</span> from last month
                 </p>
@@ -115,7 +186,7 @@ const Dashboard: React.FC = () => {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">₹2,45,000</div>
+                <div className="text-2xl font-bold">₹{dashboardData.summary.total_balance.toLocaleString()}</div>
                 <p className="text-xs text-muted-foreground">
                   <span className="text-red-600">+8%</span> from last month
                 </p>
@@ -128,7 +199,7 @@ const Dashboard: React.FC = () => {
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">24.5%</div>
+                <div className="text-2xl font-bold">{dashboardData.summary.credit_utilization}%</div>
                 <p className="text-xs text-muted-foreground">
                   <span className="text-green-600">Good</span> credit health
                 </p>
@@ -141,7 +212,7 @@ const Dashboard: React.FC = () => {
                 <Gift className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">₹5,500</div>
+                <div className="text-2xl font-bold">₹{dashboardData.summary.total_rewards.toLocaleString()}</div>
                 <p className="text-xs text-muted-foreground">
                   <span className="text-green-600">+₹1,200</span> this month
                 </p>
@@ -251,22 +322,19 @@ const Dashboard: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={400}>
-                  <BarChart data={[
-                    { month: 'Aug', shopping: 40000, dining: 20000, travel: 25000, fuel: 12000 },
-                    { month: 'Sep', shopping: 35000, dining: 22000, travel: 30000, fuel: 15000 },
-                    { month: 'Oct', shopping: 42000, dining: 18000, travel: 28000, fuel: 13000 },
-                    { month: 'Nov', shopping: 38000, dining: 25000, travel: 32000, fuel: 14000 },
-                    { month: 'Dec', shopping: 45000, dining: 30000, travel: 35000, fuel: 16000 },
-                    { month: 'Jan', shopping: 45000, dining: 25000, travel: 30000, fuel: 15000 },
-                  ]}>
+                  <BarChart data={spendingAnalysis.monthly_trends}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
                     <YAxis />
                     <Tooltip formatter={(value) => [`₹${value}`, 'Amount']} />
-                    <Bar dataKey="shopping" fill="#3B82F6" name="Shopping" />
-                    <Bar dataKey="dining" fill="#10B981" name="Dining" />
-                    <Bar dataKey="travel" fill="#F59E0B" name="Travel" />
-                    <Bar dataKey="fuel" fill="#EF4444" name="Fuel" />
+                    {spendingAnalysis.category_breakdown.map((category) => (
+                      <Bar 
+                        key={category.name}
+                        dataKey={category.name.toLowerCase()} 
+                        fill={category.color} 
+                        name={category.name} 
+                      />
+                    ))}
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
