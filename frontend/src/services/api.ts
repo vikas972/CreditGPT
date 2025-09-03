@@ -9,6 +9,11 @@ export interface User {
   credit_score: number;
   annual_income: number;
   occupation: string;
+  date_of_birth?: string;
+  pan_number?: string;
+  aadhaar_number?: string;
+  address?: string;
+  member_since?: string;
 }
 
 export interface CreditCard {
@@ -137,18 +142,40 @@ export interface SpendingAnalysis {
 class ApiService {
   private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     const url = `${API_BASE_URL}${endpoint}`;
-    const response = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      ...options,
-    });
-
-    if (!response.ok) {
-      throw new Error(`API request failed: ${response.status} ${response.statusText}`);
+    
+    // Only set Content-Type for requests with body
+    const headers: Record<string, string> = {};
+    if (options?.body) {
+      headers['Content-Type'] = 'application/json';
     }
+    
+    console.log('API Request:', { url, headers, options });
+    
+    try {
+      const response = await fetch(url, {
+        headers,
+        ...options,
+      });
 
-    return response.json();
+      console.log('API Response:', { 
+        status: response.status, 
+        statusText: response.statusText,
+        headers: [...response.headers.entries()]
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API Error Response:', errorText);
+        throw new Error(`API request failed: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log('API Success:', data);
+      return data;
+    } catch (error) {
+      console.error('API Request Error:', error);
+      throw error;
+    }
   }
 
   // User endpoints

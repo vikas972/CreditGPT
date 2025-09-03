@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug API</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .error { background-color: #ffebee; border-color: #f44336; }
+        .success { background-color: #e8f5e8; border-color: #4caf50; }
+        button { padding: 10px 20px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>API Debug Tool</h1>
+    
+    <button onclick="testDirectFetch()">Test Direct Fetch</button>
+    <button onclick="testWithCredentials()">Test With Credentials</button>
+    <button onclick="testDifferentOrigin()">Test Different Origin</button>
+    
+    <div id="result"></div>
+
+    <script>
+        function log(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong>: ${message}`;
+            resultDiv.appendChild(div);
+            console.log(message);
+        }
+
+        async function testDirectFetch() {
+            log('Testing direct fetch to API...');
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/users', {
+                    method: 'GET',
+                    mode: 'cors',
+                });
+                
+                log(`Response status: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+                log(`Response headers: ${JSON.stringify([...response.headers.entries()])}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`Success! Got ${data.length} users`, 'success');
+                    log(`First user: ${JSON.stringify(data[0])}`);
+                } else {
+                    const errorText = await response.text();
+                    log(`Error response: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log(`Fetch error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testWithCredentials() {
+            log('Testing with credentials...');
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/users', {
+                    method: 'GET',
+                    mode: 'cors',
+                    credentials: 'include',
+                });
+                
+                log(`Response status: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`Success with credentials! Got ${data.length} users`, 'success');
+                } else {
+                    const errorText = await response.text();
+                    log(`Error response: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log(`Fetch error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDifferentOrigin() {
+            log('Testing with explicit origin header...');
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/users', {
+                    method: 'GET',
+                    mode: 'cors',
+                    headers: {
+                        'Origin': 'http://localhost:5173'
+                    }
+                });
+                
+                log(`Response status: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`Success with origin header! Got ${data.length} users`, 'success');
+                } else {
+                    const errorText = await response.text();
+                    log(`Error response: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log(`Fetch error: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-test on load
+        window.onload = function() {
+            log('Page loaded. Click buttons to test API calls.');
+        };
+    </script>
+</body>
+</html>

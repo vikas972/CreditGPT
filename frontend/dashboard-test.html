@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 5px; }
+        .success { background-color: #e8f5e8; border-color: #4caf50; }
+        .error { background-color: #ffebee; border-color: #f44336; }
+        button { padding: 10px 20px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Dashboard API Test</h1>
+    
+    <div class="test-section">
+        <h3>Test Dashboard API Endpoints</h3>
+        <button onclick="testDashboardAPI(1)">Test Dashboard for User 1</button>
+        <button onclick="testSpendingAnalysis(1)">Test Spending Analysis for User 1</button>
+        <button onclick="testDashboardAPI(2)">Test Dashboard for User 2</button>
+        <button onclick="testSpendingAnalysis(2)">Test Spending Analysis for User 2</button>
+    </div>
+    
+    <div id="result"></div>
+
+    <script>
+        function log(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            const div = document.createElement('div');
+            div.className = `test-section ${type}`;
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong>: ${message}`;
+            resultDiv.appendChild(div);
+            console.log(message);
+        }
+
+        async function testDashboardAPI(userId) {
+            log(`Testing dashboard API for user ${userId}...`);
+            
+            try {
+                const response = await fetch(`http://localhost:8000/api/dashboard/${userId}`, {
+                    method: 'GET',
+                    mode: 'cors',
+                });
+                
+                log(`Dashboard API Response: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`Dashboard data for user ${userId}: ${JSON.stringify(data.summary)}`, 'success');
+                } else {
+                    const errorText = await response.text();
+                    log(`Dashboard API Error: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log(`Dashboard API Fetch Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testSpendingAnalysis(userId) {
+            log(`Testing spending analysis API for user ${userId}...`);
+            
+            try {
+                const response = await fetch(`http://localhost:8000/api/spending-analysis/${userId}`, {
+                    method: 'GET',
+                    mode: 'cors',
+                });
+                
+                log(`Spending Analysis Response: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`Spending analysis for user ${userId}: Total spending: ${data.total_spending}, Categories: ${data.category_breakdown.length}`, 'success');
+                } else {
+                    const errorText = await response.text();
+                    log(`Spending Analysis Error: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log(`Spending Analysis Fetch Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-test on load
+        window.onload = function() {
+            log('Dashboard test page loaded. Click buttons to test API endpoints.');
+        };
+    </script>
+</body>
+</html>

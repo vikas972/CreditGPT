@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, Filter, Star, TrendingUp, CreditCard, ShoppingBag, Plane, Car, Coffee } from 'lucide-react';
+import { apiService, CreditCard as ApiCreditCard } from '../services/api';
+import { useUser } from '../contexts/UserContext';
 
 interface CreditCard {
   id: string;
@@ -27,9 +29,13 @@ interface CreditCard {
 }
 
 const Cards: React.FC = () => {
+  const { selectedUser } = useUser();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedBank, setSelectedBank] = useState('all');
+  const [creditCards, setCreditCards] = useState<ApiCreditCard[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const categories = [
     { id: 'all', label: 'All Cards', icon: CreditCard },
@@ -41,88 +47,31 @@ const Cards: React.FC = () => {
 
   const banks = ['All Banks', 'HDFC Bank', 'ICICI Bank', 'SBI', 'Axis Bank', 'Kotak Mahindra', 'Citibank'];
 
-  const creditCards: CreditCard[] = [
-    {
-      id: '1',
-      name: 'HDFC Regalia',
-      bank: 'HDFC Bank',
-      type: 'Premium',
-      annualFee: 2500,
-      interestRate: 3.49,
-      creditScore: '750+',
-      rewards: {
-        cashback: 2.5,
-        points: 12,
-        categories: ['Travel', 'Dining', 'Shopping']
-      },
-      features: ['Airport Lounge Access', 'Travel Insurance', 'Concierge Services'],
-      image: 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=400&q=80',
-      rating: 4.8,
-      isRecommended: true
-    },
-    {
-      id: '2',
-      name: 'ICICI Amazon Pay',
-      bank: 'ICICI Bank',
-      type: 'Cashback',
-      annualFee: 0,
-      interestRate: 3.99,
-      creditScore: '700+',
-      rewards: {
-        cashback: 5,
-        points: 0,
-        categories: ['Amazon', 'Online Shopping', 'Bill Payments']
-      },
-      features: ['No Annual Fee', 'Amazon Prime Benefits', 'Contactless Payments'],
-      image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&q=80',
-      rating: 4.6,
-      isRecommended: false
-    },
-    {
-      id: '3',
-      name: 'SBI SimplyCLICK',
-      bank: 'SBI',
-      type: 'Online Shopping',
-      annualFee: 999,
-      interestRate: 3.99,
-      creditScore: '650+',
-      rewards: {
-        cashback: 10,
-        points: 0,
-        categories: ['Online Shopping', 'Dining', 'Movies']
-      },
-      features: ['Online Shopping Rewards', 'Movie Ticket Discounts', 'Fuel Surcharge Waiver'],
-      image: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=400&q=80',
-      rating: 4.4,
-      isRecommended: false
-    },
-    {
-      id: '4',
-      name: 'Axis Flipkart',
-      bank: 'Axis Bank',
-      type: 'E-commerce',
-      annualFee: 500,
-      interestRate: 3.99,
-      creditScore: '700+',
-      rewards: {
-        cashback: 5,
-        points: 0,
-        categories: ['Flipkart', 'Online Shopping', 'Entertainment']
-      },
-      features: ['Flipkart Vouchers', 'No Cost EMI', 'Welcome Benefits'],
-      image: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?w=400&q=80',
-      rating: 4.5,
-      isRecommended: false
-    }
-  ];
+  useEffect(() => {
+    const fetchCreditCards = async () => {
+      if (!selectedUser) return;
+      
+      try {
+        setLoading(true);
+        setError(null);
+        const cards = await apiService.getCreditCards(selectedUser.id);
+        setCreditCards(cards);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch credit cards');
+        console.error('Error fetching credit cards:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCreditCards();
+  }, [selectedUser]);
 
   const filteredCards = creditCards.filter(card => {
     const matchesSearch = card.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         card.bank.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === 'all' || card.rewards.categories.some(cat => 
-      cat.toLowerCase().includes(selectedCategory)
-    );
-    const matchesBank = selectedBank === 'all' || card.bank === selectedBank;
+                         card.bank_name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = selectedCategory === 'all' || card.type.toLowerCase().includes(selectedCategory);
+    const matchesBank = selectedBank === 'all' || card.bank_name === selectedBank;
     
     return matchesSearch && matchesCategory && matchesBank;
   });
@@ -264,57 +213,81 @@ const Cards: React.FC = () => {
             <h2 className="text-xl font-bold">All Credit Cards</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredCards.map((card) => (
-              <Card key={card.id} className="relative overflow-hidden hover:shadow-lg transition-all">
-                {card.isRecommended && (
-                  <Badge className="absolute top-4 right-4 bg-gradient-primary text-primary-foreground">
-                    Recommended
-                  </Badge>
-                )}
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-lg">{card.name}</CardTitle>
-                      <CardDescription>{card.bank}</CardDescription>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                      <span className="text-sm font-medium">{card.rating}</span>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Annual Fee:</span>
-                      <span className="font-medium">₹{card.annualFee}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Interest Rate:</span>
-                      <span className="font-medium">{card.interestRate}%</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Credit Score:</span>
-                      <span className="font-medium">{card.creditScore}</span>
-                    </div>
-                    <div className="pt-2">
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-muted-foreground">Cashback:</span>
-                        <span className="font-medium text-green-600">{card.rewards.cashback}%</span>
+            {loading ? (
+              <div className="col-span-full flex items-center justify-center py-12">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                  <p className="text-muted-foreground">Loading credit cards...</p>
+                </div>
+              </div>
+            ) : error ? (
+              <div className="col-span-full flex items-center justify-center py-12">
+                <div className="text-center">
+                  <p className="text-red-500 mb-4">{error}</p>
+                  <Button onClick={() => window.location.reload()}>Retry</Button>
+                </div>
+              </div>
+            ) : filteredCards.length === 0 ? (
+              <div className="col-span-full flex items-center justify-center py-12">
+                <div className="text-center">
+                  <p className="text-muted-foreground">No credit cards found for {selectedUser?.name}</p>
+                </div>
+              </div>
+            ) : (
+              filteredCards.map((card) => (
+                <Card key={card.id} className="relative overflow-hidden hover:shadow-lg transition-all">
+                  {card.is_recommended && (
+                    <Badge className="absolute top-4 right-4 bg-gradient-primary text-primary-foreground">
+                      Recommended
+                    </Badge>
+                  )}
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle className="text-lg">{card.name}</CardTitle>
+                        <CardDescription>{card.bank_name}</CardDescription>
                       </div>
-                      <div className="flex flex-wrap gap-1">
-                        {card.rewards.categories.map((category) => (
-                          <Badge key={category} variant="secondary" className="text-xs">
-                            {category}
+                      <div className="flex items-center gap-1">
+                        <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                        <span className="text-sm font-medium">{card.rating}</span>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Annual Fee:</span>
+                        <span className="font-medium">₹{card.annual_fee}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Interest Rate:</span>
+                        <span className="font-medium">{card.interest_rate}%</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Credit Limit:</span>
+                        <span className="font-medium">₹{card.credit_limit.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Current Balance:</span>
+                        <span className="font-medium">₹{card.current_balance.toLocaleString()}</span>
+                      </div>
+                      <div className="pt-2">
+                        <div className="flex justify-between text-sm mb-1">
+                          <span className="text-muted-foreground">Type:</span>
+                          <span className="font-medium text-green-600">{card.type}</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          <Badge variant="secondary" className="text-xs">
+                            {card.type}
                           </Badge>
-                        ))}
+                        </div>
                       </div>
+                      <Button className="w-full mt-4">Apply Now</Button>
                     </div>
-                    <Button className="w-full mt-4">Apply Now</Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              ))
+            )}
           </div>
         </section>
       </main>
